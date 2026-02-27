@@ -6,6 +6,8 @@
     <title>CVDP - Centro de Vinculación | Tec de Monterrey SLP</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style>
 :root{--primary-dark:#0039a6;--primary:#0099ff;--primary-light:#4bc1fc;--accent:#00f9ff;--bg-dark:#0a1d38;--bg-darker:#061425;--bg-card:#0d2847;--bg-hover:#123a5e;--text:#F9FAFB;--text-sec:#a0c4e8;--text-muted:#6b9cc9;--border:#1a4a7a;--success:#10B981;--warning:#F59E0B;--danger:#EF4444}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -21,7 +23,9 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .upload-btn{background:linear-gradient(135deg,var(--primary),var(--accent));color:var(--bg-dark);padding:.6rem 1.2rem;border-radius:8px;font-weight:600;font-size:.85rem;cursor:pointer;border:none;display:flex;align-items:center;gap:.5rem;transition:all .2s;font-family:inherit}
 .upload-btn:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(0,249,255,.4)}
 .db-status{display:flex;align-items:center;gap:.5rem;font-size:.8rem;color:var(--text-sec)}
-.db-dot{width:8px;height:8px;border-radius:50%;background:var(--danger)}.db-dot.on{background:var(--success)}
+.db-dot{width:8px;height:8px;border-radius:50%;background:var(--danger);animation:pulse 2s infinite}
+.db-dot.on{background:var(--success);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
 .period{background:var(--bg-card);border:1px solid var(--border);padding:.5rem 1rem;border-radius:8px;font-family:'Space Mono',monospace;font-size:.85rem;color:var(--accent)}
 .main{max-width:1600px;margin:0 auto;padding:2rem;display:grid;grid-template-columns:260px 1fr;gap:2rem}
 .sidebar{background:var(--bg-card);border-radius:16px;border:1px solid var(--border);padding:1.5rem;height:fit-content;position:sticky;top:100px}
@@ -51,6 +55,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .btn-secondary{background:transparent;border:1px solid var(--border);color:var(--text)}
 .btn-secondary:hover{background:var(--bg-hover);border-color:var(--primary-light)}
 .btn-success{background:var(--success);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
 .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;padding:1rem 1.5rem;background:rgba(0,0,0,.2);border-bottom:1px solid var(--border)}
 .form-group{display:flex;flex-direction:column;gap:.4rem}
 .form-label{font-size:.75rem;color:var(--text-sec);font-weight:500}
@@ -114,16 +119,18 @@ tr:hover{background:var(--bg-hover)}
 .toast{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:.75rem;box-shadow:0 10px 40px rgba(0,0,0,.4);animation:toastIn .3s;min-width:280px}
 @keyframes toastIn{from{opacity:0;transform:translateX(100%)}to{opacity:1;transform:translateX(0)}}
 .toast.success{border-left:3px solid var(--success)}.toast.error{border-left:3px solid var(--danger)}.toast.warning{border-left:3px solid var(--warning)}
+.sync-indicator{display:flex;align-items:center;gap:.5rem;font-size:.75rem;color:var(--text-muted);padding:.5rem 1rem;background:var(--bg-card);border-radius:8px;border:1px solid var(--border)}
+.sync-indicator.syncing{color:var(--warning)}
+.sync-indicator.synced{color:var(--success)}
+.loading{display:flex;align-items:center;justify-content:center;padding:3rem;color:var(--text-muted)}
+.spinner{width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite;margin-right:.75rem}
+@keyframes spin{to{transform:rotate(360deg)}}
 .export-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;padding:1.5rem}
 .export-card{background:var(--bg-darker);border:1px solid var(--border);border-radius:10px;padding:1.25rem;text-align:center;transition:all .2s}
 .export-card:hover{border-color:var(--primary)}
 .export-icon{font-size:2rem;margin-bottom:.75rem}
 .export-title{font-weight:600;margin-bottom:.5rem;font-size:.9rem}
 .export-count{font-family:'Space Mono',monospace;color:var(--accent);margin-bottom:.75rem}
-.activity{display:flex;gap:1rem;padding:1rem 1.5rem;border-bottom:1px solid var(--border)}.activity:hover{background:var(--bg-hover)}
-.activity-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(0,153,255,.2)}
-.activity-content{flex:1}.activity-title{font-weight:500;margin-bottom:.25rem}.activity-meta{font-size:.8rem;color:var(--text-muted)}
-.activity-time{font-size:.8rem;color:var(--text-muted);white-space:nowrap}
 @media(max-width:1024px){.main{grid-template-columns:1fr}.sidebar{position:static}}
 @media(max-width:640px){.header{padding:1rem}.main{padding:1rem}.page-title{font-size:1.4rem}.header-actions{width:100%;justify-content:space-between}}
 .file-hidden{display:none}
@@ -134,7 +141,8 @@ tr:hover{background:var(--bg-hover)}
 <div class="header-content">
 <div class="logo"><div class="logo-icon">TEC</div><div><div class="logo-title">CVDP Platform</div><div class="logo-subtitle">Centro de Vinculación y Desarrollo Profesional</div></div></div>
 <div class="header-actions">
-<div class="db-status"><span class="db-dot" id="dbDot"></span><span id="dbText">Sin BD</span></div>
+<div class="sync-indicator" id="syncStatus"><span class="spinner"></span>Conectando...</div>
+<div class="db-status"><span class="db-dot" id="dbDot"></span><span id="dbText">Cargando...</span></div>
 <button class="upload-btn" onclick="openModal('upload')">📤 Cargar BD</button>
 <div class="period">📅 AGO-DIC 2025</div>
 </div>
@@ -157,7 +165,7 @@ tr:hover{background:var(--bg-hover)}
 <div class="nav-item" data-s="exportar"><span>📥</span><span>Exportar CSV</span></div>
 </div>
 </aside>
-<main id="content"></main>
+<main id="content"><div class="loading"><div class="spinner"></div>Conectando con Firebase...</div></main>
 </div>
 <div class="modal-bg" id="modal-upload"><div class="modal">
 <div class="modal-header"><h3 class="modal-title">📤 Cargar Base de Datos</h3><button class="modal-close" onclick="closeModal('upload')">×</button></div>
@@ -166,7 +174,7 @@ tr:hover{background:var(--bg-hover)}
 <div class="upload-icon">📁</div><div class="upload-title">Arrastra tu archivo o haz clic</div><div class="upload-desc">Formatos: .xlsx, .xls, .csv</div>
 </div>
 <div class="progress" id="uploadProgress"><div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div><p id="uploadStatus" style="text-align:center;margin-top:.75rem;font-size:.85rem;color:var(--text-sec)"></p></div>
-<div style="margin-top:1.5rem;padding:1rem;background:rgba(0,153,255,.1);border-radius:8px;font-size:.85rem"><strong style="color:var(--primary-light)">💡 Formato esperado:</strong><p style="color:var(--text-sec);margin-top:.5rem">Columnas: Matrícula, Nombres, Apellido_Paterno, Apellido_Materno, Carrera, Semestre</p></div>
+<div style="margin-top:1.5rem;padding:1rem;background:rgba(0,153,255,.1);border-radius:8px;font-size:.85rem"><strong style="color:var(--primary-light)">💡 Nota:</strong><p style="color:var(--text-sec);margin-top:.5rem">Al subir un nuevo archivo, se reemplazará la base de datos actual. Los registros de talleres, asesorías, etc. se mantienen.</p></div>
 </div>
 </div></div>
 <div class="modal-bg" id="modal-alumno"><div class="modal">
@@ -176,7 +184,7 @@ tr:hover{background:var(--bg-hover)}
 <div class="modal-group"><label class="modal-label">Nombres *</label><input type="text" class="form-control" id="newNom"></div>
 <div class="modal-group"><label class="modal-label">Apellido Paterno *</label><input type="text" class="form-control" id="newAP"></div>
 <div class="modal-group"><label class="modal-label">Apellido Materno</label><input type="text" class="form-control" id="newAM"></div>
-<div class="modal-group"><label class="modal-label">Carrera *</label><select class="form-control" id="newCar"><option value="">Seleccionar...</option><option>IMT</option><option>IIS</option><option>IIT</option><option>ICT</option><option>LAF</option><option>LAE</option><option>NEG</option><option>ICI</option><option>IBQ</option><option>IMD</option><option>LC</option><option>LIN</option></select></div>
+<div class="modal-group"><label class="modal-label">Carrera *</label><select class="form-control" id="newCar"><option value="">Seleccionar...</option><option>IMT</option><option>IIS</option><option>IIT</option><option>ICT</option><option>LAF</option><option>LAE</option><option>NEG</option><option>ICI</option><option>IBQ</option><option>IMD</option><option>LC</option><option>LIN</option><option>ESC</option><option>IDS</option><option>CPF</option><option>IM</option></select></div>
 <div class="modal-group"><label class="modal-label">Semestre *</label><select class="form-control" id="newSem"><option value="">...</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
 </div>
 <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('alumno')">Cancelar</button><button class="btn btn-primary" onclick="addAlumno()">Guardar</button></div>
@@ -185,7 +193,7 @@ tr:hover{background:var(--bg-hover)}
 <div class="modal-header"><h3 class="modal-title">📚 Registrar Taller</h3><button class="modal-close" onclick="closeModal('taller')">×</button></div>
 <div class="modal-body">
 <div class="modal-group"><label class="modal-label">Matrícula *</label><div class="mat-search" id="tallerSearch"><input type="text" class="form-control" id="tallerMat" placeholder="A0XXXXXXX" oninput="searchMat('taller')"><span class="ind" id="tallerInd"></span></div><div class="preview" id="tallerPrev"><div class="name" id="tallerName"></div><div class="info" id="tallerInfo"></div></div></div>
-<div class="modal-group"><label class="modal-label">Tipo *</label><select class="form-control" id="tallerTipo"><option value="">Seleccionar...</option><option>CV</option><option>Entrevista</option><option>LinkedIn</option><option>Finanzas</option><option>Contratos</option><option>Discovery Day</option><option>Marca Profesional</option></select></div>
+<div class="modal-group"><label class="modal-label">Tipo *</label><select class="form-control" id="tallerTipo"><option value="">Seleccionar...</option><option>CV</option><option>Entrevista</option><option>LinkedIn</option><option>Finanzas Personales</option><option>Prestaciones y Contratos</option><option>Discovery Day</option><option>Construye tu Marca Profesional</option><option>EMPLEATEC</option></select></div>
 <div class="modal-group"><label class="modal-label">Fecha *</label><input type="date" class="form-control" id="tallerFecha"></div>
 </div>
 <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('taller')">Cancelar</button><button class="btn btn-primary" onclick="addTaller()">Registrar</button></div>
@@ -194,7 +202,7 @@ tr:hover{background:var(--bg-hover)}
 <div class="modal-header"><h3 class="modal-title">🎯 Nueva Asesoría</h3><button class="modal-close" onclick="closeModal('asesoria')">×</button></div>
 <div class="modal-body">
 <div class="modal-group"><label class="modal-label">Matrícula *</label><div class="mat-search" id="asesoriaSearch"><input type="text" class="form-control" id="asesoriaMat" placeholder="A0XXXXXXX" oninput="searchMat('asesoria')"><span class="ind" id="asesoriaInd"></span></div><div class="preview" id="asesoriaPrev"><div class="name" id="asesoriaName"></div><div class="info" id="asesoriaInfo"></div></div></div>
-<div class="modal-group"><label class="modal-label">Tipo *</label><select class="form-control" id="asesoriaTipo"><option value="">Seleccionar...</option><option>CV</option><option>Entrevista</option><option>LinkedIn</option><option>Plan Carrera</option><option>Decisiones</option><option>Ofertas</option><option>Empleo</option><option>Goin Global</option><option>Big Interview</option><option>Bolsa Trabajo</option></select></div>
+<div class="modal-group"><label class="modal-label">Tipo *</label><select class="form-control" id="asesoriaTipo"><option value="">Seleccionar...</option><option>CV</option><option>Entrevista</option><option>LinkedIn</option><option>Plan de Carrera</option><option>Toma de Decisiones</option><option>Evaluación de Ofertas</option><option>Búsqueda de Empleo</option><option>Goin Global</option><option>Big Interview</option><option>Bolsa de Trabajo</option></select></div>
 <div class="modal-group"><label class="modal-label">Fecha *</label><input type="date" class="form-control" id="asesoriaFecha"></div>
 </div>
 <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('asesoria')">Cancelar</button><button class="btn btn-primary" onclick="addAsesoria()">Registrar</button></div>
@@ -203,9 +211,9 @@ tr:hover{background:var(--bg-hover)}
 <div class="modal-header"><h3 class="modal-title">🏢 Nueva Estancia</h3><button class="modal-close" onclick="closeModal('estancia')">×</button></div>
 <div class="modal-body">
 <div class="modal-group"><label class="modal-label">Matrícula *</label><div class="mat-search" id="estanciaSearch"><input type="text" class="form-control" id="estanciaMat" placeholder="A0XXXXXXX" oninput="searchMat('estancia')"><span class="ind" id="estanciaInd"></span></div><div class="preview" id="estanciaPrev"><div class="name" id="estanciaName"></div><div class="info" id="estanciaInfo"></div></div></div>
-<div class="modal-group"><label class="modal-label">Empresa *</label><input type="text" class="form-control" id="estanciaEmp" placeholder="BMW, Tesla..."></div>
+<div class="modal-group"><label class="modal-label">Empresa *</label><input type="text" class="form-control" id="estanciaEmp" placeholder="BMW, Tesla, Bosch..."></div>
 <div class="modal-group"><label class="modal-label">Horas *</label><input type="number" class="form-control" id="estanciaHrs" placeholder="480"></div>
-<div class="modal-group"><label class="modal-label">Período *</label><select class="form-control" id="estanciaPer"><option value="">...</option><option>AGO-DIC 2025</option><option>FEB-JUN 2025</option><option>AGO-DIC 2024</option></select></div>
+<div class="modal-group"><label class="modal-label">Período *</label><select class="form-control" id="estanciaPer"><option value="">...</option><option>AGO-DIC 2025</option><option>FEB-JUN 2025</option><option>AGO-DIC 2024</option><option>FEB-JUN 2024</option></select></div>
 </div>
 <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('estancia')">Cancelar</button><button class="btn btn-primary" onclick="addEstancia()">Registrar</button></div>
 </div></div>
@@ -213,27 +221,105 @@ tr:hover{background:var(--bg-hover)}
 <div class="modal-header"><h3 class="modal-title">💼 Nueva Práctica</h3><button class="modal-close" onclick="closeModal('practica')">×</button></div>
 <div class="modal-body">
 <div class="modal-group"><label class="modal-label">Matrícula *</label><div class="mat-search" id="practicaSearch"><input type="text" class="form-control" id="practicaMat" placeholder="A0XXXXXXX" oninput="searchMat('practica')"><span class="ind" id="practicaInd"></span></div><div class="preview" id="practicaPrev"><div class="name" id="practicaName"></div><div class="info" id="practicaInfo"></div></div></div>
-<div class="modal-group"><label class="modal-label">Tipo *</label><select class="form-control" id="practicaTipo"><option value="">...</option><option>Carta Presentación</option><option>On Campus</option><option>Story Teller</option><option>Embajadores</option></select></div>
-<div class="modal-group"><label class="modal-label">Empresa</label><input type="text" class="form-control" id="practicaEmp"></div>
+<div class="modal-group"><label class="modal-label">Tipo *</label><select class="form-control" id="practicaTipo"><option value="">...</option><option>Carta de Presentación</option><option>On Campus Intern</option><option>Story Teller</option><option>Embajadores TEC</option></select></div>
+<div class="modal-group"><label class="modal-label">Empresa</label><input type="text" class="form-control" id="practicaEmp" placeholder="Para carta de presentación"></div>
 <div class="modal-group"><label class="modal-label">Fecha *</label><input type="date" class="form-control" id="practicaFecha"></div>
 </div>
 <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('practica')">Cancelar</button><button class="btn btn-primary" onclick="addPractica()">Registrar</button></div>
 </div></div>
 <div class="toast-box" id="toastBox"></div>
 <script>
-let alumnos=[],talleres=[],asesorias=[],estancias=[],practicas=[],page=1,perPage=20,filtered=[],found={};
+// ==================== FIREBASE CONFIG ====================
+const firebaseConfig = {
+  apiKey: "AIzaSyDkDy8XLgsPnHkdyIYFYz6ot3uRW8zsB_0",
+  authDomain: "cvdp-slp.firebaseapp.com",
+  databaseURL: "https://cvdp-slp-default-rtdb.firebaseio.com",
+  projectId: "cvdp-slp",
+  storageBucket: "cvdp-slp.firebasestorage.app",
+  messagingSenderId: "497274819311",
+  appId: "1:497274819311:web:9b13c6b5c160e567e1c11a"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// ==================== DATA ====================
+let alumnos=[],talleres=[],asesorias=[],estancias=[],practicas=[];
+let page=1,perPage=20,filtered=[],found={},currentSection='dashboard';
 const $=id=>document.getElementById(id);
 const today=new Date().toISOString().split('T')[0];
 
-document.addEventListener('DOMContentLoaded',()=>{render();setupNav();setupDrag();document.querySelectorAll('input[type="date"]').forEach(i=>i.value=today)});
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded',()=>{
+    setupNav();
+    setupDrag();
+    document.querySelectorAll('input[type="date"]').forEach(i=>i.value=today);
+    loadFromFirebase();
+});
 
+// ==================== FIREBASE SYNC ====================
+function loadFromFirebase(){
+    setSyncStatus('syncing','Sincronizando...');
+    
+    // Cargar alumnos
+    db.ref('alumnos').on('value', snap=>{
+        const data = snap.val();
+        alumnos = data ? Object.values(data) : [];
+        filtered = [...alumnos];
+        updateStats();
+        if(currentSection==='alumnos') renderTable();
+        setSyncStatus('synced','✓ Sincronizado');
+    });
+    
+    // Cargar talleres
+    db.ref('talleres').on('value', snap=>{
+        const data = snap.val();
+        talleres = data ? Object.values(data) : [];
+        updateStats();
+        if(currentSection==='talleres') render('talleres');
+    });
+    
+    // Cargar asesorias
+    db.ref('asesorias').on('value', snap=>{
+        const data = snap.val();
+        asesorias = data ? Object.values(data) : [];
+        updateStats();
+        if(currentSection==='asesorias') render('asesorias');
+    });
+    
+    // Cargar estancias
+    db.ref('estancias').on('value', snap=>{
+        const data = snap.val();
+        estancias = data ? Object.values(data) : [];
+        updateStats();
+        if(currentSection==='estancias') render('estancias');
+    });
+    
+    // Cargar practicas
+    db.ref('practicas').on('value', snap=>{
+        const data = snap.val();
+        practicas = data ? Object.values(data) : [];
+        updateStats();
+        if(currentSection==='practicas') render('practicas');
+    });
+    
+    setTimeout(()=>render('dashboard'),500);
+}
+
+function setSyncStatus(status, text){
+    const el = $('syncStatus');
+    el.className = 'sync-indicator ' + status;
+    el.innerHTML = status === 'syncing' ? '<span class="spinner"></span>' + text : text;
+}
+
+// ==================== NAVIGATION ====================
 function setupNav(){document.querySelectorAll('.nav-item').forEach(n=>n.onclick=()=>goTo(n.dataset.s))}
-function goTo(s){document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.s===s));render(s)}
+function goTo(s){currentSection=s;document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.s===s));render(s)}
 
 function render(s='dashboard'){
 const c=$('content');
 if(s==='dashboard')c.innerHTML=dashboardHTML();
-else if(s==='alumnos')c.innerHTML=alumnosHTML();
+else if(s==='alumnos'){c.innerHTML=alumnosHTML();setTimeout(renderTable,0)}
 else if(s==='talleres')c.innerHTML=talleresHTML();
 else if(s==='asesorias')c.innerHTML=asesoriasHTML();
 else if(s==='estancias')c.innerHTML=estanciasHTML();
@@ -242,24 +328,25 @@ else if(s==='exportar')c.innerHTML=exportHTML();
 updateStats();
 }
 
+// ==================== HTML TEMPLATES ====================
 function dashboardHTML(){return `
 <div class="page-header"><div><h1 class="page-title">Dashboard</h1><p class="page-desc">Resumen general del Centro de Vinculación</p></div></div>
 <div class="stats">
-<div class="stat"><div class="stat-icon">👥</div><div class="stat-value" id="s1">${alumnos.length}</div><div class="stat-label">Alumnos</div></div>
-<div class="stat"><div class="stat-icon">📚</div><div class="stat-value" id="s2">${talleres.length}</div><div class="stat-label">Talleres</div></div>
-<div class="stat"><div class="stat-icon">🎯</div><div class="stat-value" id="s3">${asesorias.length}</div><div class="stat-label">Asesorías</div></div>
-<div class="stat"><div class="stat-icon">💼</div><div class="stat-value" id="s4">${estancias.length+practicas.length}</div><div class="stat-label">Prácticas</div></div>
+<div class="stat"><div class="stat-icon">👥</div><div class="stat-value">${alumnos.length}</div><div class="stat-label">Alumnos</div></div>
+<div class="stat"><div class="stat-icon">📚</div><div class="stat-value">${talleres.length}</div><div class="stat-label">Talleres</div></div>
+<div class="stat"><div class="stat-icon">🎯</div><div class="stat-value">${asesorias.length}</div><div class="stat-label">Asesorías</div></div>
+<div class="stat"><div class="stat-icon">💼</div><div class="stat-value">${estancias.length+practicas.length}</div><div class="stat-label">Prácticas/Estancias</div></div>
 </div>
-<div class="card"><div class="card-header"><h3 class="card-title">🚀 EMPLEATEC</h3></div>
+<div class="card"><div class="card-header"><h3 class="card-title">🚀 EMPLEATEC - Acceso Rápido</h3></div>
 <div class="emp-grid">
-<div class="emp-card" onclick="goTo('talleres')"><div class="emp-icon">📚</div><div class="emp-title">Talleres</div><div class="emp-desc">CV, Entrevista, LinkedIn, Finanzas, Discovery Day</div></div>
-<div class="emp-card" onclick="goTo('asesorias')"><div class="emp-icon">🎯</div><div class="emp-title">Asesorías</div><div class="emp-desc">CV, Plan Carrera, Big Interview, Bolsa Trabajo</div></div>
-<div class="emp-card" onclick="goTo('estancias')"><div class="emp-icon">🏢</div><div class="emp-title">Estancias</div><div class="emp-desc">Horas de experiencia profesional</div></div>
-<div class="emp-card" onclick="goTo('practicas')"><div class="emp-icon">💼</div><div class="emp-title">Prácticas</div><div class="emp-desc">Cartas, On Campus, Embajadores TEC</div></div>
+<div class="emp-card" onclick="goTo('talleres')"><div class="emp-icon">📚</div><div class="emp-title">Talleres / Clases</div><div class="emp-desc">CV, Entrevista, LinkedIn, Finanzas, Discovery Day, Marca Profesional</div></div>
+<div class="emp-card" onclick="goTo('asesorias')"><div class="emp-icon">🎯</div><div class="emp-title">Asesorías Personalizadas</div><div class="emp-desc">CV, Plan Carrera, Big Interview, Bolsa de Trabajo, Goin Global</div></div>
+<div class="emp-card" onclick="goTo('estancias')"><div class="emp-icon">🏢</div><div class="emp-title">Estancias Profesionales</div><div class="emp-desc">Registro de horas de experiencia profesional en empresas</div></div>
+<div class="emp-card" onclick="goTo('practicas')"><div class="emp-icon">💼</div><div class="emp-title">Prácticas Profesionales</div><div class="emp-desc">Cartas de presentación, On Campus Intern, Embajadores TEC</div></div>
 </div></div>`}
 
 function alumnosHTML(){filtered=[...alumnos];page=1;return `
-<div class="page-header"><div><h1 class="page-title">👥 Alumnos</h1><p class="page-desc">Base de datos - Campus SLP</p></div>
+<div class="page-header"><div><h1 class="page-title">👥 Alumnos</h1><p class="page-desc">Base de datos - Campus San Luis Potosí</p></div>
 <div class="card-actions"><button class="btn btn-primary" onclick="openModal('alumno')">➕ Agregar</button><button class="btn btn-secondary" onclick="exportCSV('alumnos')">📥 CSV</button></div></div>
 <div class="card">
 <div class="form-row">
@@ -269,110 +356,218 @@ function alumnosHTML(){filtered=[...alumnos];page=1;return `
 </div>
 <div style="overflow-x:auto"><table><thead><tr><th>Matrícula</th><th>Nombre</th><th>Carrera</th><th>Sem</th><th>Acc</th></tr></thead><tbody id="aTable"></tbody></table></div>
 <div class="pagination"><div class="page-info" id="pageInfo"></div><div class="page-controls" id="pageCtrl"></div></div>
-</div>`;setTimeout(renderTable,0)}
+</div>`}
 
-function renderTable(){const start=(page-1)*perPage,data=filtered.slice(start,start+perPage);
-$('aTable').innerHTML=data.length?data.map(a=>`<tr><td><span class="matricula">${a.mat}</span></td><td>${a.nom} ${a.ap} ${a.am||''}</td><td><span class="badge">${a.car}</span></td><td><span class="sem">${a.sem}</span></td><td><button class="action-btn del" onclick="delA('${a.mat}')">🗑️</button></td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin datos. Carga una BD.</td></tr>';
-const total=Math.ceil(filtered.length/perPage)||1;
-$('pageInfo').textContent=filtered.length?`${start+1}-${Math.min(start+perPage,filtered.length)} de ${filtered.length}`:'Sin registros';
-let p=`<button class="page-btn" onclick="goPg(${page-1})" ${page===1?'disabled':''}>‹</button>`;
-for(let i=Math.max(1,page-2);i<=Math.min(total,page+2);i++)p+=`<button class="page-btn ${i===page?'active':''}" onclick="goPg(${i})">${i}</button>`;
-p+=`<button class="page-btn" onclick="goPg(${page+1})" ${page===total?'disabled':''}>›</button>`;
-$('pageCtrl').innerHTML=p}
-
+function renderTable(){
+    if(!$('aTable'))return;
+    const start=(page-1)*perPage,data=filtered.slice(start,start+perPage);
+    $('aTable').innerHTML=data.length?data.map(a=>`<tr><td><span class="matricula">${a.mat}</span></td><td>${a.nom} ${a.ap} ${a.am||''}</td><td><span class="badge">${a.car}</span></td><td><span class="sem">${a.sem}</span></td><td><button class="action-btn del" onclick="delA('${a.mat}')">🗑️</button></td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin datos. Sube una base de datos.</td></tr>';
+    const total=Math.ceil(filtered.length/perPage)||1;
+    $('pageInfo').textContent=filtered.length?`${start+1}-${Math.min(start+perPage,filtered.length)} de ${filtered.length}`:'Sin registros';
+    let p=`<button class="page-btn" onclick="goPg(${page-1})" ${page===1?'disabled':''}>‹</button>`;
+    for(let i=Math.max(1,page-2);i<=Math.min(total,page+2);i++)p+=`<button class="page-btn ${i===page?'active':''}" onclick="goPg(${i})">${i}</button>`;
+    p+=`<button class="page-btn" onclick="goPg(${page+1})" ${page===total?'disabled':''}>›</button>`;
+    $('pageCtrl').innerHTML=p;
+}
 function goPg(p){const t=Math.ceil(filtered.length/perPage)||1;if(p>=1&&p<=t){page=p;renderTable()}}
 function filterA(){const s=$('searchInput').value.toLowerCase(),c=$('filterCar').value,m=$('filterSem').value;
 filtered=alumnos.filter(a=>{const ms=!s||a.mat.toLowerCase().includes(s)||a.nom.toLowerCase().includes(s)||a.ap.toLowerCase().includes(s);const mc=!c||a.car===c;const mm=!m||a.sem.toString()===m;return ms&&mc&&mm});page=1;renderTable()}
 
 function talleresHTML(){return `
-<div class="page-header"><div><h1 class="page-title">📚 Talleres</h1></div><div class="card-actions"><button class="btn btn-primary" onclick="openModal('taller')">➕ Registrar</button><button class="btn btn-secondary" onclick="exportCSV('talleres')">📥 CSV</button></div></div>
-<div class="card"><div class="tabs"><div class="tab active">Todos</div></div><div style="overflow-x:auto"><table><thead><tr><th>Matrícula</th><th>Nombre</th><th>Carrera</th><th>Taller</th><th>Fecha</th><th>Acc</th></tr></thead><tbody>${talleres.length?talleres.map(t=>`<tr><td class="matricula">${t.mat}</td><td>${t.nom}</td><td><span class="badge">${t.car||'-'}</span></td><td>${t.tipo}</td><td>${t.fecha}</td><td><button class="action-btn del" onclick="delT(${t.id})">🗑️</button></td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin registros</td></tr>'}</tbody></table></div></div>`}
+<div class="page-header"><div><h1 class="page-title">📚 Talleres</h1><p class="page-desc">Registro de asistencia a talleres EMPLEATEC</p></div><div class="card-actions"><button class="btn btn-primary" onclick="openModal('taller')">➕ Registrar</button><button class="btn btn-secondary" onclick="exportCSV('talleres')">📥 CSV</button></div></div>
+<div class="card"><div class="tabs"><div class="tab active">Todos</div></div><div style="overflow-x:auto"><table><thead><tr><th>Matrícula</th><th>Nombre</th><th>Carrera</th><th>Taller</th><th>Fecha</th><th>Acc</th></tr></thead><tbody>${talleres.length?talleres.map(t=>`<tr><td class="matricula">${t.mat}</td><td>${t.nom}</td><td><span class="badge">${t.car||'-'}</span></td><td>${t.tipo}</td><td>${t.fecha}</td><td><button class="action-btn del" onclick="delT('${t.id}')">🗑️</button></td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin registros</td></tr>'}</tbody></table></div></div>`}
 
 function asesoriasHTML(){return `
-<div class="page-header"><div><h1 class="page-title">🎯 Asesorías</h1></div><div class="card-actions"><button class="btn btn-primary" onclick="openModal('asesoria')">➕ Nueva</button><button class="btn btn-secondary" onclick="exportCSV('asesorias')">📥 CSV</button></div></div>
-<div class="card"><div class="tabs"><div class="tab active">Todos</div></div><div style="overflow-x:auto"><table><thead><tr><th>Matrícula</th><th>Nombre</th><th>Carrera</th><th>Tipo</th><th>Fecha</th><th>Acc</th></tr></thead><tbody>${asesorias.length?asesorias.map(a=>`<tr><td class="matricula">${a.mat}</td><td>${a.nom}</td><td><span class="badge">${a.car||'-'}</span></td><td>${a.tipo}</td><td>${a.fecha}</td><td><button class="action-btn del" onclick="delAs(${a.id})">🗑️</button></td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin registros</td></tr>'}</tbody></table></div></div>`}
+<div class="page-header"><div><h1 class="page-title">🎯 Asesorías</h1><p class="page-desc">Registro de asesorías personalizadas</p></div><div class="card-actions"><button class="btn btn-primary" onclick="openModal('asesoria')">➕ Nueva</button><button class="btn btn-secondary" onclick="exportCSV('asesorias')">📥 CSV</button></div></div>
+<div class="card"><div class="tabs"><div class="tab active">Todos</div></div><div style="overflow-x:auto"><table><thead><tr><th>Matrícula</th><th>Nombre</th><th>Carrera</th><th>Tipo</th><th>Fecha</th><th>Acc</th></tr></thead><tbody>${asesorias.length?asesorias.map(a=>`<tr><td class="matricula">${a.mat}</td><td>${a.nom}</td><td><span class="badge">${a.car||'-'}</span></td><td>${a.tipo}</td><td>${a.fecha}</td><td><button class="action-btn del" onclick="delAs('${a.id}')">🗑️</button></td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin registros</td></tr>'}</tbody></table></div></div>`}
 
 function estanciasHTML(){return `
-<div class="page-header"><div><h1 class="page-title">🏢 Estancias</h1></div><div class="card-actions"><button class="btn btn-primary" onclick="openModal('estancia')">➕ Nueva</button><button class="btn btn-secondary" onclick="exportCSV('estancias')">📥 CSV</button></div></div>
-<div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Matrícula</th><th>Nombre</th><th>Carrera</th><th>Empresa</th><th>Horas</th><th>Período</th><th>Acc</th></tr></thead><tbody>${estancias.length?estancias.map(e=>`<tr><td class="matricula">${e.mat}</td><td>${e.nom}</td><td><span class="badge">${e.car||'-'}</span></td><td>${e.emp}</td><td>${e.hrs}h</td><td>${e.per}</td><td><button class="action-btn del" onclick="delE(${e.id})">🗑️</button></td></tr>`).join(''):'<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin registros</td></tr>'}</tbody></table></div></div>`}
+<div class="page-header"><div><h1 class="page-title">🏢 Estancias</h1><p class="page-desc">Registro de horas de experiencia profesional</p></div><div class="card-actions"><button class="btn btn-primary" onclick="openModal('estancia')">➕ Nueva</button><button class="btn btn-secondary" onclick="exportCSV('estancias')">📥 CSV</button></div></div>
+<div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Matrícula</th><th>Nombre</th><th>Carrera</th><th>Empresa</th><th>Horas</th><th>Período</th><th>Acc</th></tr></thead><tbody>${estancias.length?estancias.map(e=>`<tr><td class="matricula">${e.mat}</td><td>${e.nom}</td><td><span class="badge">${e.car||'-'}</span></td><td>${e.emp}</td><td>${e.hrs}h</td><td>${e.per}</td><td><button class="action-btn del" onclick="delE('${e.id}')">🗑️</button></td></tr>`).join(''):'<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin registros</td></tr>'}</tbody></table></div></div>`}
 
 function practicasHTML(){return `
-<div class="page-header"><div><h1 class="page-title">💼 Prácticas</h1></div><div class="card-actions"><button class="btn btn-primary" onclick="openModal('practica')">➕ Nueva</button><button class="btn btn-secondary" onclick="exportCSV('practicas')">📥 CSV</button></div></div>
-<div class="card"><div class="tabs"><div class="tab active">Todos</div></div><div style="overflow-x:auto"><table><thead><tr><th>Matrícula</th><th>Nombre</th><th>Carrera</th><th>Tipo</th><th>Empresa</th><th>Fecha</th><th>Acc</th></tr></thead><tbody>${practicas.length?practicas.map(p=>`<tr><td class="matricula">${p.mat}</td><td>${p.nom}</td><td><span class="badge">${p.car||'-'}</span></td><td>${p.tipo}</td><td>${p.emp}</td><td>${p.fecha}</td><td><button class="action-btn del" onclick="delP(${p.id})">🗑️</button></td></tr>`).join(''):'<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin registros</td></tr>'}</tbody></table></div></div>`}
+<div class="page-header"><div><h1 class="page-title">💼 Prácticas</h1><p class="page-desc">Cartas de presentación y programas especiales</p></div><div class="card-actions"><button class="btn btn-primary" onclick="openModal('practica')">➕ Nueva</button><button class="btn btn-secondary" onclick="exportCSV('practicas')">📥 CSV</button></div></div>
+<div class="card"><div class="tabs"><div class="tab active">Todos</div></div><div style="overflow-x:auto"><table><thead><tr><th>Matrícula</th><th>Nombre</th><th>Carrera</th><th>Tipo</th><th>Empresa</th><th>Fecha</th><th>Acc</th></tr></thead><tbody>${practicas.length?practicas.map(p=>`<tr><td class="matricula">${p.mat}</td><td>${p.nom}</td><td><span class="badge">${p.car||'-'}</span></td><td>${p.tipo}</td><td>${p.emp}</td><td>${p.fecha}</td><td><button class="action-btn del" onclick="delP('${p.id}')">🗑️</button></td></tr>`).join(''):'<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin registros</td></tr>'}</tbody></table></div></div>`}
 
 function exportHTML(){return `
-<div class="page-header"><div><h1 class="page-title">📥 Exportar</h1><p class="page-desc">Descarga las bases de datos en CSV</p></div></div>
-<div class="card"><div class="card-header"><h3 class="card-title">Bases Disponibles</h3></div>
+<div class="page-header"><div><h1 class="page-title">📥 Exportar Datos</h1><p class="page-desc">Descarga las bases de datos en formato CSV</p></div></div>
+<div class="card"><div class="card-header"><h3 class="card-title">Bases de Datos Disponibles</h3></div>
 <div class="export-grid">
-<div class="export-card"><div class="export-icon">👥</div><div class="export-title">Alumnos</div><div class="export-count">${alumnos.length} registros</div><button class="btn btn-success" onclick="exportCSV('alumnos')">📥 CSV</button></div>
-<div class="export-card"><div class="export-icon">📚</div><div class="export-title">Talleres</div><div class="export-count">${talleres.length} registros</div><button class="btn btn-success" onclick="exportCSV('talleres')">📥 CSV</button></div>
-<div class="export-card"><div class="export-icon">🎯</div><div class="export-title">Asesorías</div><div class="export-count">${asesorias.length} registros</div><button class="btn btn-success" onclick="exportCSV('asesorias')">📥 CSV</button></div>
-<div class="export-card"><div class="export-icon">🏢</div><div class="export-title">Estancias</div><div class="export-count">${estancias.length} registros</div><button class="btn btn-success" onclick="exportCSV('estancias')">📥 CSV</button></div>
-<div class="export-card"><div class="export-icon">💼</div><div class="export-title">Prácticas</div><div class="export-count">${practicas.length} registros</div><button class="btn btn-success" onclick="exportCSV('practicas')">📥 CSV</button></div>
+<div class="export-card"><div class="export-icon">👥</div><div class="export-title">Alumnos</div><div class="export-count">${alumnos.length} registros</div><button class="btn btn-success" onclick="exportCSV('alumnos')">📥 Descargar</button></div>
+<div class="export-card"><div class="export-icon">📚</div><div class="export-title">Talleres</div><div class="export-count">${talleres.length} registros</div><button class="btn btn-success" onclick="exportCSV('talleres')">📥 Descargar</button></div>
+<div class="export-card"><div class="export-icon">🎯</div><div class="export-title">Asesorías</div><div class="export-count">${asesorias.length} registros</div><button class="btn btn-success" onclick="exportCSV('asesorias')">📥 Descargar</button></div>
+<div class="export-card"><div class="export-icon">🏢</div><div class="export-title">Estancias</div><div class="export-count">${estancias.length} registros</div><button class="btn btn-success" onclick="exportCSV('estancias')">📥 Descargar</button></div>
+<div class="export-card"><div class="export-icon">💼</div><div class="export-title">Prácticas</div><div class="export-count">${practicas.length} registros</div><button class="btn btn-success" onclick="exportCSV('practicas')">📥 Descargar</button></div>
 </div></div>`}
 
 function updateStats(){$('totalBadge').textContent=alumnos.length;$('dbDot').classList.toggle('on',alumnos.length>0);$('dbText').textContent=alumnos.length?`${alumnos.length} alumnos`:'Sin BD'}
 
-// FILE UPLOAD
+// ==================== FILE UPLOAD ====================
 function setupDrag(){const z=$('uploadZone');['dragenter','dragover','dragleave','drop'].forEach(e=>z.addEventListener(e,ev=>{ev.preventDefault();ev.stopPropagation()}));['dragenter','dragover'].forEach(e=>z.addEventListener(e,()=>z.classList.add('dragover')));['dragleave','drop'].forEach(e=>z.addEventListener(e,()=>z.classList.remove('dragover')));z.addEventListener('drop',e=>{if(e.dataTransfer.files.length)processFile(e.dataTransfer.files[0])})}
 function handleFile(e){if(e.target.files[0])processFile(e.target.files[0])}
-function processFile(file){const prog=$('uploadProgress'),fill=$('progressFill'),stat=$('uploadStatus');prog.classList.add('show');fill.style.width='30%';stat.textContent='Leyendo...';
-const r=new FileReader();r.onload=e=>{fill.style.width='60%';stat.textContent='Procesando...';
-try{const data=new Uint8Array(e.target.result),wb=XLSX.read(data,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]],json=XLSX.utils.sheet_to_json(ws);
-fill.style.width='90%';stat.textContent='Importando...';
-alumnos=json.map(r=>({mat:r.Matricula||r.matricula||r['Datos Alumno Matricula']||'',nom:r.Nombres||r.nombres||r.Nombre||'',ap:r.Apellido_Paterno||r['Apellido Paterno']||'',am:r.Apellido_Materno||r['Apellido Materno']||'',car:r.Clave_Major_Agrupado||r.Carrera||r.carrera||r['v_Clave Major Agrupado']||'',sem:parseInt(r.Semestre||r.semestre)||1})).filter(a=>a.mat&&a.mat!=='Datos Alumno Matricula');
-fill.style.width='100%';stat.textContent=`✅ ${alumnos.length} alumnos`;
-filtered=[...alumnos];
-setTimeout(()=>{closeModal('upload');prog.classList.remove('show');fill.style.width='0';toast(`BD cargada: ${alumnos.length} alumnos`,'success');render()},1000)}catch(err){stat.textContent='❌ Error';toast('Error al procesar','error');console.error(err)}};r.readAsArrayBuffer(file)}
 
-// MATRICULA SEARCH
-function searchMat(type){const inp=$(type+'Mat'),box=$(type+'Search'),ind=$(type+'Ind'),prev=$(type+'Prev'),name=$(type+'Name'),info=$(type+'Info');
-const mat=inp.value.toUpperCase().trim();inp.value=mat;box.classList.remove('found','notfound');prev.classList.remove('show');ind.textContent='';found[type]=null;
-if(mat.length<3)return;const s=alumnos.find(a=>a.mat.toUpperCase()===mat);
-if(s){box.classList.add('found');ind.textContent='✅';prev.classList.add('show');name.textContent=`${s.nom} ${s.ap} ${s.am||''}`;info.textContent=`${s.car} • ${s.sem}° Sem`;found[type]=s}else if(mat.length>=9){box.classList.add('notfound');ind.textContent='❌'}}
+function processFile(file){
+    const prog=$('uploadProgress'),fill=$('progressFill'),stat=$('uploadStatus');
+    prog.classList.add('show');fill.style.width='30%';stat.textContent='Leyendo archivo...';
+    const r=new FileReader();
+    r.onload=e=>{
+        fill.style.width='60%';stat.textContent='Procesando datos...';
+        try{
+            const data=new Uint8Array(e.target.result),wb=XLSX.read(data,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]],json=XLSX.utils.sheet_to_json(ws);
+            fill.style.width='80%';stat.textContent='Subiendo a Firebase...';
+            
+            const nuevosAlumnos=json.map(r=>({
+                mat:(r.Matricula||r.matricula||r['Datos Alumno Matricula']||'').toString().trim(),
+                nom:r.Nombres||r.nombres||r.Nombre||'',
+                ap:r.Apellido_Paterno||r['Apellido Paterno']||r.ApellidoPaterno||'',
+                am:r.Apellido_Materno||r['Apellido Materno']||r.ApellidoMaterno||'',
+                car:r.Clave_Major_Agrupado||r.Carrera||r.carrera||r['v_Clave Major Agrupado']||'',
+                sem:parseInt(r.Semestre||r.semestre)||1
+            })).filter(a=>a.mat&&a.mat!=='Datos Alumno Matricula'&&a.mat.length>3);
+            
+            // Guardar en Firebase
+            const alumnosObj = {};
+            nuevosAlumnos.forEach(a => { alumnosObj[a.mat] = a; });
+            
+            db.ref('alumnos').set(alumnosObj).then(()=>{
+                fill.style.width='100%';
+                stat.textContent=`✅ ${nuevosAlumnos.length} alumnos cargados`;
+                setTimeout(()=>{
+                    closeModal('upload');
+                    prog.classList.remove('show');
+                    fill.style.width='0';
+                    toast(`BD cargada: ${nuevosAlumnos.length} alumnos`,'success');
+                },1500);
+            }).catch(err=>{
+                stat.textContent='❌ Error al guardar';
+                toast('Error: '+err.message,'error');
+            });
+        }catch(err){
+            stat.textContent='❌ Error al procesar';
+            toast('Error al procesar archivo','error');
+            console.error(err);
+        }
+    };
+    r.readAsArrayBuffer(file);
+}
 
-// CRUD
-function addAlumno(){const m=$('newMat').value.toUpperCase(),n=$('newNom').value,ap=$('newAP').value,am=$('newAM').value,c=$('newCar').value,s=$('newSem').value;
-if(!m||!n||!ap||!c||!s){toast('Completa campos','error');return}if(alumnos.some(a=>a.mat===m)){toast('Matrícula existe','error');return}
-alumnos.unshift({mat:m,nom:n,ap,am,car:c,sem:parseInt(s)});filtered=[...alumnos];closeModal('alumno');toast('Alumno agregado','success');render('alumnos');['newMat','newNom','newAP','newAM','newCar','newSem'].forEach(i=>$(i).value='')}
+// ==================== MATRICULA SEARCH ====================
+function searchMat(type){
+    const inp=$(type+'Mat'),box=$(type+'Search'),ind=$(type+'Ind'),prev=$(type+'Prev'),name=$(type+'Name'),info=$(type+'Info');
+    const mat=inp.value.toUpperCase().trim();inp.value=mat;
+    box.classList.remove('found','notfound');prev.classList.remove('show');ind.textContent='';found[type]=null;
+    if(mat.length<3)return;
+    const s=alumnos.find(a=>a.mat.toUpperCase()===mat);
+    if(s){box.classList.add('found');ind.textContent='✅';prev.classList.add('show');name.textContent=`${s.nom} ${s.ap} ${s.am||''}`;info.textContent=`${s.car} • ${s.sem}° Semestre`;found[type]=s}
+    else if(mat.length>=9){box.classList.add('notfound');ind.textContent='❌'}
+}
 
-function addTaller(){const s=found.taller,tipo=$('tallerTipo').value,fecha=$('tallerFecha').value;if(!s){toast('Matrícula inválida','error');return}if(!tipo||!fecha){toast('Completa campos','error');return}
-talleres.push({id:Date.now(),mat:s.mat,nom:`${s.nom} ${s.ap}`,car:s.car,tipo,fecha});closeModal('taller');resetMat('taller');toast('Taller registrado','success');render('talleres')}
+// ==================== CRUD OPERATIONS ====================
+function addAlumno(){
+    const m=$('newMat').value.toUpperCase().trim(),n=$('newNom').value.trim(),ap=$('newAP').value.trim(),am=$('newAM').value.trim(),c=$('newCar').value,s=$('newSem').value;
+    if(!m||!n||!ap||!c||!s){toast('Completa los campos requeridos','error');return}
+    if(alumnos.some(a=>a.mat===m)){toast('Matrícula ya existe','error');return}
+    
+    const nuevoAlumno = {mat:m,nom:n,ap,am,car:c,sem:parseInt(s)};
+    db.ref('alumnos/'+m).set(nuevoAlumno).then(()=>{
+        closeModal('alumno');
+        toast('Alumno agregado','success');
+        ['newMat','newNom','newAP','newAM','newCar','newSem'].forEach(i=>$(i).value='');
+    }).catch(err=>toast('Error: '+err.message,'error'));
+}
 
-function addAsesoria(){const s=found.asesoria,tipo=$('asesoriaTipo').value,fecha=$('asesoriaFecha').value;if(!s){toast('Matrícula inválida','error');return}if(!tipo||!fecha){toast('Completa campos','error');return}
-asesorias.push({id:Date.now(),mat:s.mat,nom:`${s.nom} ${s.ap}`,car:s.car,tipo,fecha});closeModal('asesoria');resetMat('asesoria');toast('Asesoría registrada','success');render('asesorias')}
+function addTaller(){
+    const s=found.taller,tipo=$('tallerTipo').value,fecha=$('tallerFecha').value;
+    if(!s){toast('Busca una matrícula válida','error');return}
+    if(!tipo||!fecha){toast('Completa todos los campos','error');return}
+    
+    const id = Date.now().toString();
+    const nuevo = {id,mat:s.mat,nom:`${s.nom} ${s.ap}`,car:s.car,tipo,fecha};
+    db.ref('talleres/'+id).set(nuevo).then(()=>{
+        closeModal('taller');resetMat('taller');
+        toast('Taller registrado','success');
+    }).catch(err=>toast('Error: '+err.message,'error'));
+}
 
-function addEstancia(){const s=found.estancia,emp=$('estanciaEmp').value,hrs=$('estanciaHrs').value,per=$('estanciaPer').value;if(!s){toast('Matrícula inválida','error');return}if(!emp||!hrs||!per){toast('Completa campos','error');return}
-estancias.push({id:Date.now(),mat:s.mat,nom:`${s.nom} ${s.ap}`,car:s.car,emp,hrs:parseInt(hrs),per});closeModal('estancia');resetMat('estancia');$('estanciaEmp').value='';$('estanciaHrs').value='';toast('Estancia registrada','success');render('estancias')}
+function addAsesoria(){
+    const s=found.asesoria,tipo=$('asesoriaTipo').value,fecha=$('asesoriaFecha').value;
+    if(!s){toast('Busca una matrícula válida','error');return}
+    if(!tipo||!fecha){toast('Completa todos los campos','error');return}
+    
+    const id = Date.now().toString();
+    const nuevo = {id,mat:s.mat,nom:`${s.nom} ${s.ap}`,car:s.car,tipo,fecha};
+    db.ref('asesorias/'+id).set(nuevo).then(()=>{
+        closeModal('asesoria');resetMat('asesoria');
+        toast('Asesoría registrada','success');
+    }).catch(err=>toast('Error: '+err.message,'error'));
+}
 
-function addPractica(){const s=found.practica,tipo=$('practicaTipo').value,emp=$('practicaEmp').value,fecha=$('practicaFecha').value;if(!s){toast('Matrícula inválida','error');return}if(!tipo||!fecha){toast('Completa campos','error');return}
-practicas.push({id:Date.now(),mat:s.mat,nom:`${s.nom} ${s.ap}`,car:s.car,tipo,emp:emp||'N/A',fecha});closeModal('practica');resetMat('practica');$('practicaEmp').value='';toast('Práctica registrada','success');render('practicas')}
+function addEstancia(){
+    const s=found.estancia,emp=$('estanciaEmp').value.trim(),hrs=$('estanciaHrs').value,per=$('estanciaPer').value;
+    if(!s){toast('Busca una matrícula válida','error');return}
+    if(!emp||!hrs||!per){toast('Completa todos los campos','error');return}
+    
+    const id = Date.now().toString();
+    const nuevo = {id,mat:s.mat,nom:`${s.nom} ${s.ap}`,car:s.car,emp,hrs:parseInt(hrs),per};
+    db.ref('estancias/'+id).set(nuevo).then(()=>{
+        closeModal('estancia');resetMat('estancia');
+        $('estanciaEmp').value='';$('estanciaHrs').value='';
+        toast('Estancia registrada','success');
+    }).catch(err=>toast('Error: '+err.message,'error'));
+}
+
+function addPractica(){
+    const s=found.practica,tipo=$('practicaTipo').value,emp=$('practicaEmp').value.trim(),fecha=$('practicaFecha').value;
+    if(!s){toast('Busca una matrícula válida','error');return}
+    if(!tipo||!fecha){toast('Completa todos los campos','error');return}
+    
+    const id = Date.now().toString();
+    const nuevo = {id,mat:s.mat,nom:`${s.nom} ${s.ap}`,car:s.car,tipo,emp:emp||'N/A',fecha};
+    db.ref('practicas/'+id).set(nuevo).then(()=>{
+        closeModal('practica');resetMat('practica');
+        $('practicaEmp').value='';
+        toast('Práctica registrada','success');
+    }).catch(err=>toast('Error: '+err.message,'error'));
+}
 
 function resetMat(t){$(t+'Mat').value='';$(t+'Search').classList.remove('found','notfound');$(t+'Ind').textContent='';$(t+'Prev').classList.remove('show');found[t]=null}
-function delA(m){if(confirm('¿Eliminar?')){alumnos=alumnos.filter(a=>a.mat!==m);filtered=filtered.filter(a=>a.mat!==m);toast('Eliminado','success');render('alumnos')}}
-function delT(id){talleres=talleres.filter(t=>t.id!==id);toast('Eliminado','success');render('talleres')}
-function delAs(id){asesorias=asesorias.filter(a=>a.id!==id);toast('Eliminado','success');render('asesorias')}
-function delE(id){estancias=estancias.filter(e=>e.id!==id);toast('Eliminado','success');render('estancias')}
-function delP(id){practicas=practicas.filter(p=>p.id!==id);toast('Eliminado','success');render('practicas')}
 
-// EXPORT CSV
-function exportCSV(type){let h,d,fn;
-switch(type){case'alumnos':h='Matricula,Nombres,Apellido_Paterno,Apellido_Materno,Carrera,Semestre';d=alumnos.map(a=>`${a.mat},"${a.nom}","${a.ap}","${a.am||''}",${a.car},${a.sem}`);fn='alumnos_cvdp.csv';break;
-case'talleres':h='Matricula,Nombre,Carrera,Taller,Fecha';d=talleres.map(t=>`${t.mat},"${t.nom}",${t.car||''},${t.tipo},${t.fecha}`);fn='talleres_cvdp.csv';break;
-case'asesorias':h='Matricula,Nombre,Carrera,Tipo,Fecha';d=asesorias.map(a=>`${a.mat},"${a.nom}",${a.car||''},${a.tipo},${a.fecha}`);fn='asesorias_cvdp.csv';break;
-case'estancias':h='Matricula,Nombre,Carrera,Empresa,Horas,Periodo';d=estancias.map(e=>`${e.mat},"${e.nom}",${e.car||''},"${e.emp}",${e.hrs},${e.per}`);fn='estancias_cvdp.csv';break;
-case'practicas':h='Matricula,Nombre,Carrera,Tipo,Empresa,Fecha';d=practicas.map(p=>`${p.mat},"${p.nom}",${p.car||''},${p.tipo},"${p.emp}",${p.fecha}`);fn='practicas_cvdp.csv';break}
-if(!d.length){toast('Sin datos','warning');return}
-const csv='\uFEFF'+h+'\n'+d.join('\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();toast('Exportado','success')}
+function delA(m){if(confirm('¿Eliminar alumno '+m+'?')){db.ref('alumnos/'+m).remove().then(()=>toast('Eliminado','success')).catch(err=>toast('Error','error'))}}
+function delT(id){if(confirm('¿Eliminar registro?')){db.ref('talleres/'+id).remove().then(()=>{toast('Eliminado','success');render('talleres')})}}
+function delAs(id){if(confirm('¿Eliminar registro?')){db.ref('asesorias/'+id).remove().then(()=>{toast('Eliminado','success');render('asesorias')})}}
+function delE(id){if(confirm('¿Eliminar registro?')){db.ref('estancias/'+id).remove().then(()=>{toast('Eliminado','success');render('estancias')})}}
+function delP(id){if(confirm('¿Eliminar registro?')){db.ref('practicas/'+id).remove().then(()=>{toast('Eliminado','success');render('practicas')})}}
 
-// MODALS
+// ==================== EXPORT CSV ====================
+function exportCSV(type){
+    let h,d,fn;
+    switch(type){
+        case'alumnos':h='Matricula,Nombres,Apellido_Paterno,Apellido_Materno,Carrera,Semestre';d=alumnos.map(a=>`${a.mat},"${a.nom}","${a.ap}","${a.am||''}",${a.car},${a.sem}`);fn='alumnos_cvdp.csv';break;
+        case'talleres':h='Matricula,Nombre,Carrera,Taller,Fecha';d=talleres.map(t=>`${t.mat},"${t.nom}",${t.car||''},${t.tipo},${t.fecha}`);fn='talleres_cvdp.csv';break;
+        case'asesorias':h='Matricula,Nombre,Carrera,Tipo,Fecha';d=asesorias.map(a=>`${a.mat},"${a.nom}",${a.car||''},${a.tipo},${a.fecha}`);fn='asesorias_cvdp.csv';break;
+        case'estancias':h='Matricula,Nombre,Carrera,Empresa,Horas,Periodo';d=estancias.map(e=>`${e.mat},"${e.nom}",${e.car||''},"${e.emp}",${e.hrs},${e.per}`);fn='estancias_cvdp.csv';break;
+        case'practicas':h='Matricula,Nombre,Carrera,Tipo,Empresa,Fecha';d=practicas.map(p=>`${p.mat},"${p.nom}",${p.car||''},${p.tipo},"${p.emp}",${p.fecha}`);fn='practicas_cvdp.csv';break;
+    }
+    if(!d.length){toast('Sin datos para exportar','warning');return}
+    const csv='\uFEFF'+h+'\n'+d.join('\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+    toast('Archivo descargado','success');
+}
+
+// ==================== MODALS & TOAST ====================
 function openModal(n){$('modal-'+n).classList.add('active')}
 function closeModal(n){$('modal-'+n).classList.remove('active')}
 document.querySelectorAll('.modal-bg').forEach(m=>m.onclick=e=>{if(e.target===m)m.classList.remove('active')});
 document.onkeydown=e=>{if(e.key==='Escape')document.querySelectorAll('.modal-bg.active').forEach(m=>m.classList.remove('active'))};
 
-// TOAST
-function toast(msg,type='success'){const icons={success:'✅',error:'❌',warning:'⚠️'},t=document.createElement('div');t.className='toast '+type;t.innerHTML=`<span>${icons[type]}</span><span>${msg}</span>`;$('toastBox').appendChild(t);setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),300)},3000)}
+function toast(msg,type='success'){
+    const icons={success:'✅',error:'❌',warning:'⚠️'};
+    const t=document.createElement('div');
+    t.className='toast '+type;
+    t.innerHTML=`<span>${icons[type]}</span><span>${msg}</span>`;
+    $('toastBox').appendChild(t);
+    setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),300)},3000);
+}
 </script>
 </body>
 </html>
