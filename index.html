@@ -144,7 +144,7 @@ tr:hover{background:var(--bg-hover)}
 <div class="sync-indicator" id="syncStatus"><span class="spinner"></span>Conectando...</div>
 <div class="db-status"><span class="db-dot" id="dbDot"></span><span id="dbText">Cargando...</span></div>
 <button class="upload-btn" onclick="openModal('upload')">📤 Cargar BD</button>
-<div class="period">📅 AGO-DIC 2025</div>
+<div class="period">📅 FEB-JUN 2026</div>
 </div>
 </div>
 </header>
@@ -168,13 +168,13 @@ tr:hover{background:var(--bg-hover)}
 <main id="content"><div class="loading"><div class="spinner"></div>Conectando con Firebase...</div></main>
 </div>
 <div class="modal-bg" id="modal-upload"><div class="modal">
-<div class="modal-header"><h3 class="modal-title">📤 Cargar Base de Datos</h3><button class="modal-close" onclick="closeModal('upload')">×</button></div>
+<div class="modal-header"><h3 class="modal-title">📤 Cargar Base de Datos de Alumnos</h3><button class="modal-close" onclick="closeModal('upload')">×</button></div>
 <div class="modal-body">
 <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
-<div class="upload-icon">📁</div><div class="upload-title">Arrastra tu archivo o haz clic</div><div class="upload-desc">Formatos: .xlsx, .xls, .csv</div>
+<div class="upload-icon">📁</div><div class="upload-title">Arrastra tu archivo o haz clic</div><div class="upload-desc">Archivo Excel de alumnos inscritos (.xlsx)</div>
 </div>
 <div class="progress" id="uploadProgress"><div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div><p id="uploadStatus" style="text-align:center;margin-top:.75rem;font-size:.85rem;color:var(--text-sec)"></p></div>
-<div style="margin-top:1.5rem;padding:1rem;background:rgba(0,153,255,.1);border-radius:8px;font-size:.85rem"><strong style="color:var(--primary-light)">💡 Nota:</strong><p style="color:var(--text-sec);margin-top:.5rem">Al subir un nuevo archivo, se reemplazará la base de datos actual. Los registros de talleres, asesorías, etc. se mantienen.</p></div>
+<div style="margin-top:1.5rem;padding:1rem;background:rgba(0,153,255,.1);border-radius:8px;font-size:.85rem"><strong style="color:var(--primary-light)">💡 Formato soportado:</strong><p style="color:var(--text-sec);margin-top:.5rem">Archivo de "Estadísticas de Inscritos" del sistema del Tec. Se detectarán automáticamente las columnas.</p></div>
 </div>
 </div></div>
 <div class="modal-bg" id="modal-alumno"><div class="modal">
@@ -239,7 +239,6 @@ const firebaseConfig = {
   messagingSenderId: "497274819311",
   appId: "1:497274819311:web:9b13c6b5c160e567e1c11a"
 };
-
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
@@ -248,6 +247,35 @@ let alumnos=[],talleres=[],asesorias=[],estancias=[],practicas=[];
 let page=1,perPage=20,filtered=[],found={},currentSection='dashboard';
 const $=id=>document.getElementById(id);
 const today=new Date().toISOString().split('T')[0];
+
+// ==================== SEMESTRE PARSER ====================
+function parseSemestre(desc) {
+    if (!desc) return 1;
+    const map = {
+        'primer': 1, 'primero': 1,
+        'segundo': 2,
+        'tercer': 3, 'tercero': 3,
+        'cuarto': 4,
+        'quinto': 5,
+        'sexto': 6,
+        'séptimo': 7, 'septimo': 7,
+        'octavo': 8,
+        'noveno': 9
+    };
+    const lower = desc.toLowerCase();
+    for (const [key, val] of Object.entries(map)) {
+        if (lower.includes(key)) return val;
+    }
+    const num = parseInt(desc);
+    return isNaN(num) ? 1 : num;
+}
+
+// ==================== CARRERA PARSER ====================
+function parseCarrera(clave) {
+    if (!clave) return '';
+    // Quitar números del final: "NEG19" -> "NEG", "IMT19" -> "IMT"
+    return clave.replace(/[0-9]+$/, '').toUpperCase();
+}
 
 // ==================== INIT ====================
 document.addEventListener('DOMContentLoaded',()=>{
@@ -261,7 +289,6 @@ document.addEventListener('DOMContentLoaded',()=>{
 function loadFromFirebase(){
     setSyncStatus('syncing','Sincronizando...');
     
-    // Cargar alumnos
     db.ref('alumnos').on('value', snap=>{
         const data = snap.val();
         alumnos = data ? Object.values(data) : [];
@@ -271,7 +298,6 @@ function loadFromFirebase(){
         setSyncStatus('synced','✓ Sincronizado');
     });
     
-    // Cargar talleres
     db.ref('talleres').on('value', snap=>{
         const data = snap.val();
         talleres = data ? Object.values(data) : [];
@@ -279,7 +305,6 @@ function loadFromFirebase(){
         if(currentSection==='talleres') render('talleres');
     });
     
-    // Cargar asesorias
     db.ref('asesorias').on('value', snap=>{
         const data = snap.val();
         asesorias = data ? Object.values(data) : [];
@@ -287,7 +312,6 @@ function loadFromFirebase(){
         if(currentSection==='asesorias') render('asesorias');
     });
     
-    // Cargar estancias
     db.ref('estancias').on('value', snap=>{
         const data = snap.val();
         estancias = data ? Object.values(data) : [];
@@ -295,7 +319,6 @@ function loadFromFirebase(){
         if(currentSection==='estancias') render('estancias');
     });
     
-    // Cargar practicas
     db.ref('practicas').on('value', snap=>{
         const data = snap.val();
         practicas = data ? Object.values(data) : [];
@@ -330,7 +353,7 @@ updateStats();
 
 // ==================== HTML TEMPLATES ====================
 function dashboardHTML(){return `
-<div class="page-header"><div><h1 class="page-title">Dashboard</h1><p class="page-desc">Resumen general del Centro de Vinculación</p></div></div>
+<div class="page-header"><div><h1 class="page-title">Dashboard</h1><p class="page-desc">Resumen general - Campus San Luis Potosí</p></div></div>
 <div class="stats">
 <div class="stat"><div class="stat-icon">👥</div><div class="stat-value">${alumnos.length}</div><div class="stat-label">Alumnos</div></div>
 <div class="stat"><div class="stat-icon">📚</div><div class="stat-value">${talleres.length}</div><div class="stat-label">Talleres</div></div>
@@ -408,22 +431,61 @@ function handleFile(e){if(e.target.files[0])processFile(e.target.files[0])}
 
 function processFile(file){
     const prog=$('uploadProgress'),fill=$('progressFill'),stat=$('uploadStatus');
-    prog.classList.add('show');fill.style.width='30%';stat.textContent='Leyendo archivo...';
+    prog.classList.add('show');fill.style.width='20%';stat.textContent='Leyendo archivo...';
     const r=new FileReader();
     r.onload=e=>{
-        fill.style.width='60%';stat.textContent='Procesando datos...';
+        fill.style.width='40%';stat.textContent='Analizando estructura...';
         try{
-            const data=new Uint8Array(e.target.result),wb=XLSX.read(data,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]],json=XLSX.utils.sheet_to_json(ws);
-            fill.style.width='80%';stat.textContent='Subiendo a Firebase...';
+            const data=new Uint8Array(e.target.result);
+            const wb=XLSX.read(data,{type:'array'});
+            const ws=wb.Sheets[wb.SheetNames[0]];
             
-            const nuevosAlumnos=json.map(r=>({
-                mat:(r.Matricula||r.matricula||r['Datos Alumno Matricula']||'').toString().trim(),
-                nom:r.Nombres||r.nombres||r.Nombre||'',
-                ap:r.Apellido_Paterno||r['Apellido Paterno']||r.ApellidoPaterno||'',
-                am:r.Apellido_Materno||r['Apellido Materno']||r.ApellidoMaterno||'',
-                car:r.Clave_Major_Agrupado||r.Carrera||r.carrera||r['v_Clave Major Agrupado']||'',
-                sem:parseInt(r.Semestre||r.semestre)||1
-            })).filter(a=>a.mat&&a.mat!=='Datos Alumno Matricula'&&a.mat.length>3);
+            // Intentar detectar el header correcto
+            let json = XLSX.utils.sheet_to_json(ws, {header:1});
+            let headerRow = 0;
+            
+            // Buscar fila que contenga "Matricula" o "Datos Alumno"
+            for(let i=0; i<Math.min(10, json.length); i++){
+                const row = json[i];
+                if(row && row.some(cell => cell && cell.toString().toLowerCase().includes('matricula'))){
+                    headerRow = i;
+                    break;
+                }
+            }
+            
+            // Leer con el header correcto
+            json = XLSX.utils.sheet_to_json(ws, {range: headerRow});
+            
+            fill.style.width='60%';stat.textContent='Procesando alumnos...';
+            console.log('Columnas detectadas:', Object.keys(json[0] || {}));
+            
+            const nuevosAlumnos = json.map(r => {
+                // Detectar matrícula (múltiples posibles nombres de columna)
+                const mat = (r['Datos Alumno Matricula'] || r['Matricula'] || r['matricula'] || r['MATRICULA'] || '').toString().trim();
+                
+                // Detectar nombres
+                const nom = r['Nombres'] || r['nombres'] || r['NOMBRES'] || r['Nombre'] || '';
+                const ap = r['Apellido Paterno'] || r['Apellido_Paterno'] || r['ApellidoPaterno'] || '';
+                const am = r['Apellido Materno'] || r['Apellido_Materno'] || r['ApellidoMaterno'] || '';
+                
+                // Detectar carrera
+                const carRaw = r['Clave Programa Academico'] || r['Clave_Major_Agrupado'] || r['Carrera'] || r['carrera'] || '';
+                const car = parseCarrera(carRaw);
+                
+                // Detectar semestre
+                const semRaw = r['Desc Periodo Academico'] || r['Clave Periodo Academico'] || r['Semestre'] || r['semestre'] || '';
+                const sem = parseSemestre(semRaw.toString());
+                
+                return { mat, nom, ap, am, car, sem };
+            }).filter(a => a.mat && a.mat.length > 5 && a.mat.startsWith('A'));
+            
+            fill.style.width='80%';stat.textContent=`Subiendo ${nuevosAlumnos.length} alumnos a Firebase...`;
+            
+            if(nuevosAlumnos.length === 0){
+                stat.textContent='❌ No se encontraron alumnos válidos';
+                toast('No se detectaron alumnos en el archivo','error');
+                return;
+            }
             
             // Guardar en Firebase
             const alumnosObj = {};
@@ -431,19 +493,19 @@ function processFile(file){
             
             db.ref('alumnos').set(alumnosObj).then(()=>{
                 fill.style.width='100%';
-                stat.textContent=`✅ ${nuevosAlumnos.length} alumnos cargados`;
+                stat.textContent=`✅ ${nuevosAlumnos.length} alumnos cargados correctamente`;
                 setTimeout(()=>{
                     closeModal('upload');
                     prog.classList.remove('show');
                     fill.style.width='0';
-                    toast(`BD cargada: ${nuevosAlumnos.length} alumnos`,'success');
+                    toast(`Base de datos actualizada: ${nuevosAlumnos.length} alumnos`,'success');
                 },1500);
             }).catch(err=>{
-                stat.textContent='❌ Error al guardar';
+                stat.textContent='❌ Error al guardar en Firebase';
                 toast('Error: '+err.message,'error');
             });
         }catch(err){
-            stat.textContent='❌ Error al procesar';
+            stat.textContent='❌ Error al procesar el archivo';
             toast('Error al procesar archivo','error');
             console.error(err);
         }
