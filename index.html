@@ -185,7 +185,20 @@ tr:hover{background:var(--bg-hover)}
 <div class="modal-group"><label class="modal-label">Apellido Paterno *</label><input type="text" class="form-control" id="newAP"></div>
 <div class="modal-group"><label class="modal-label">Apellido Materno</label><input type="text" class="form-control" id="newAM"></div>
 <div class="modal-group"><label class="modal-label">Carrera *</label><select class="form-control" id="newCar"><option value="">Seleccionar...</option><option>IMT</option><option>IIS</option><option>IIT</option><option>ICT</option><option>LAF</option><option>LAE</option><option>NEG</option><option>ICI</option><option>IBQ</option><option>IMD</option><option>LC</option><option>LIN</option><option>ESC</option><option>IDS</option><option>CPF</option><option>IM</option></select></div>
-<div class="modal-group"><label class="modal-label">Semestre *</label><select class="form-control" id="newSem"><option value="">...</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
+<div class="modal-group"><label class="modal-label">Semestre *</label><select class="form-control" id="newSem">
+    <option value="">...</option>
+    <option value="1">1</option>
+    <option value="2">2</option>
+    <option value="3">3</option>
+    <option value="4">4</option>
+    <option value="5">5</option>
+    <option value="6">6</option>
+    <option value="7">7</option>
+    <option value="8">8</option>
+    <option value="9">9</option>
+    <option value="10">10</option>
+    <option value="ex">EXATEC</option>
+</select></div>
 </div>
 <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('alumno')">Cancelar</button><button class="btn btn-primary" onclick="addAlumno()">Guardar</button></div>
 </div></div>
@@ -382,7 +395,7 @@ function alumnosHTML(){filtered=[...alumnos];page=1;return `
 <div class="form-row">
 <div class="form-group"><label class="form-label">Buscar</label><input type="text" class="form-control" id="searchInput" placeholder="Nombre, matrícula..." oninput="filterA()"></div>
 <div class="form-group"><label class="form-label">Carrera</label><select class="form-control" id="filterCar" onchange="filterA()"><option value="">Todas</option>${[...new Set(alumnos.map(a=>a.car))].filter(Boolean).sort().map(c=>`<option>${c}</option>`).join('')}</select></div>
-<div class="form-group"><label class="form-label">Semestre</label><select class="form-control" id="filterSem" onchange="filterA()"><option value="">Todos</option>${[1,2,3,4,5,6,7,8,9].map(s=>`<option>${s}</option>`).join('')}</select></div>
+<div class="form-group"><label class="form-label">Semestre</label><select class="form-control" id="filterSem" onchange="filterA()"><option value="">Todos</option>${[1,2,3,4,5,6,7,8,9,10,'ex'].map(s=>`<option value="${s}">${s === 'ex' ? 'EXATEC' : s}</option>`).join('')}</select></div>
 </div>
 <div style="overflow-x:auto"><table><thead><tr><th>Matrícula</th><th>Nombre</th><th>Carrera</th><th>Sem</th><th>Acc</th></tr></thead><tbody id="aTable"></tbody></table></div>
 <div class="pagination"><div class="page-info" id="pageInfo"></div><div class="page-controls" id="pageCtrl"></div></div>
@@ -391,7 +404,7 @@ function alumnosHTML(){filtered=[...alumnos];page=1;return `
 function renderTable(){
     if(!$('aTable'))return;
     const start=(page-1)*perPage,data=filtered.slice(start,start+perPage);
-    $('aTable').innerHTML=data.length?data.map(a=>`<tr><td><span class="matricula">${a.mat}</span></td><td>${a.nom} ${a.ap} ${a.am||''}</td><td><span class="badge">${a.car}</span></td><td><span class="sem">${a.sem}</span></td><td><button class="action-btn del" onclick="delA('${a.mat}')">🗑️</button></td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin datos. Sube una base de datos.</td></tr>';
+    $('aTable').innerHTML=data.length?data.map(a=>`<tr><td><span class="matricula">${a.mat}</span></td><td>${a.nom} ${a.ap} ${a.am||''}</td><td><span class="badge">${a.car}</span></td><td><span class="sem">${a.sem === 'ex' ? 'EX' : a.sem}</span></td><td><button class="action-btn del" onclick="delA('${a.mat}')">🗑️</button></td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted)">Sin datos. Sube una base de datos.</td></tr>';
     const total=Math.ceil(filtered.length/perPage)||1;
     $('pageInfo').textContent=filtered.length?`${start+1}-${Math.min(start+perPage,filtered.length)} de ${filtered.length}`:'Sin registros';
     let p=`<button class="page-btn" onclick="goPg(${page-1})" ${page===1?'disabled':''}>‹</button>`;
@@ -527,7 +540,7 @@ function searchMat(type){
     box.classList.remove('found','notfound');prev.classList.remove('show');ind.textContent='';found[type]=null;
     if(mat.length<3)return;
     const s=alumnos.find(a=>a.mat.toUpperCase()===mat);
-    if(s){box.classList.add('found');ind.textContent='✅';prev.classList.add('show');name.textContent=`${s.nom} ${s.ap} ${s.am||''}`;info.textContent=`${s.car} • ${s.sem}° Semestre`;found[type]=s}
+    if(s){box.classList.add('found');ind.textContent='✅';prev.classList.add('show');name.textContent=`${s.nom} ${s.ap} ${s.am||''}`;info.textContent=`${s.car} • ${s.sem === 'ex' ? 'EXATEC' : s.sem + '° Semestre'}`;found[type]=s}
     else if(mat.length>=9){box.classList.add('notfound');ind.textContent='❌'}
 }
 
@@ -537,7 +550,10 @@ function addAlumno(){
     if(!m||!n||!ap||!c||!s){toast('Completa los campos requeridos','error');return}
     if(alumnos.some(a=>a.mat===m)){toast('Matrícula ya existe','error');return}
     
-    const nuevoAlumno = {mat:m,nom:n,ap,am,car:c,sem:parseInt(s)};
+    // CORRECCIÓN IMPORTANTE AQUÍ: Si elige 'ex', se queda como string. Si es número, lo parsea.
+    const parsedSem = s === 'ex' ? 'ex' : parseInt(s);
+    
+    const nuevoAlumno = {mat:m,nom:n,ap,am,car:c,sem:parsedSem};
     db.ref('alumnos/'+m).set(nuevoAlumno).then(()=>{
         closeModal('alumno');
         toast('Alumno agregado','success');
