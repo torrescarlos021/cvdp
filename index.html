@@ -251,25 +251,32 @@ const today=new Date().toISOString().split('T')[0];
 // ==================== SEMESTRE PARSER ====================
 function parseSemestre(desc) {
     if (!desc) return 1;
+    
+    // Lo ideal es poner 'exatec' arriba si quieres que tenga prioridad
+    // sobre cualquier mención de "primer" o "segundo" en la misma frase.
     const map = {
-        'primer': 1, 'primero': 1,
-        'segundo': 2,
-        'tercer': 3, 'tercero': 3,
-        'cuarto': 4,
-        'quinto': 5,
-        'sexto': 6,
-        'séptimo': 7, 'septimo': 7,
-        'octavo': 8,
-        'noveno': 9
+        'exatec': 'ex',
+        'primer': 1, 'primera': 1,
+        'segund': 2, // 'segund' atrapa 'segundo' y 'segunda' de un golpe
+        'tercer': 3, 'tercera': 3,
+        'cuart': 4,  // 'cuart' atrapa 'cuarto' y 'cuarta'
+        'quint': 5,  // atrapa quinto/quinta
+        'sext': 6,   // atrapa sexto/sexta
+        'séptim': 7, 'septim': 7,
+        'octav': 8,
+        'noven': 9,
+        'décim': 10, 'decim': 10
     };
+    
     const lower = desc.toLowerCase();
+    
     for (const [key, val] of Object.entries(map)) {
         if (lower.includes(key)) return val;
     }
+    
     const num = parseInt(desc);
     return isNaN(num) ? 1 : num;
 }
-
 // ==================== CARRERA PARSER ====================
 function parseCarrera(clave) {
     if (!clave) return '';
